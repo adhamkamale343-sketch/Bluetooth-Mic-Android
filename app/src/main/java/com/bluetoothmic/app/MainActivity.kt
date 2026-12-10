@@ -73,19 +73,20 @@ class MainActivity : ComponentActivity() {
 
     private fun start(deviceId: Int?) {
         if (running) return
-        val rate = 44100
+        val rate = 48000
         val minIn = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val minOut = AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
         if (minIn <= 0 || minOut <= 0) return
         val input = RecordBuilder()
             .setAudioSource(MediaRecorder.AudioSource.VOICE_RECOGNITION)
             .setAudioFormat(AudioFormat.Builder().setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_IN_MONO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
-            .setBufferSizeInBytes(max(minIn, 8192))
+            .setBufferSizeInBytes(max(minIn, 4096))
             .build()
         val output = Builder()
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
             .setAudioFormat(AudioFormat.Builder().setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
-            .setBufferSizeInBytes(max(minOut, 8192))
+            .setBufferSizeInBytes(max(minOut, 4096))
+            .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
             .setTransferMode(MODE_STREAM)
             .build()
         val selected = outputs().firstOrNull { it.id == deviceId }
@@ -96,7 +97,7 @@ class MainActivity : ComponentActivity() {
         player = output
         running = true
         worker = thread(name = "BluetoothMicAudio") {
-            val buffer = ShortArray(1024)
+            val buffer = ShortArray(256)
             val delay = ShortArray(rate / 3)
             var cursor = 0
             while (running) {
